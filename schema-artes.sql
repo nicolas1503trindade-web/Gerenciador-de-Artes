@@ -19,6 +19,9 @@ create table if not exists public.art_assets (
   updated_at timestamptz not null default now()
 );
 
+-- Campo usado pela lixeira: exclusão lógica, permitindo restaurar artes.
+alter table public.art_assets add column if not exists deleted_at timestamptz;
+
 alter table public.art_assets enable row level security;
 
 drop policy if exists "Equipe visualiza artes" on public.art_assets;
