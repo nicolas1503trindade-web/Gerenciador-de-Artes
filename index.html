@@ -37,7 +37,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
  </div>
  <div class="layout">
   <aside class="side"><h3>Biblioteca</h3><div class="nav" id="categoryNav">
-   <button class="active" data-cat="Todas">▦ Todas as artes</button><button data-cat="Posts">▣ Posts</button><button data-cat="Stories">▣ Stories</button><button data-cat="Carrosséis">▤ Carrosséis</button><button data-cat="Campanhas">◈ Campanhas</button><button data-cat="Eventos">✦ Eventos</button><button data-cat="Outros">＋ Outros</button><button data-trash="true">🗑️ Lixeira</button>
+   <button class="active" data-cat="Todas">▦ Todas as artes</button><button data-cat="Posts">▣ Posts</button><button data-cat="Stories">▣ Stories</button><button data-cat="Reels">▶ Reels</button><button data-cat="Carrosséis">▤ Carrosséis</button><button data-cat="Campanhas">◈ Campanhas</button><button data-cat="Eventos">✦ Eventos</button><button data-cat="Outros">＋ Outros</button><button data-trash="true">🗑️ Lixeira</button>
   </div><div class="hint">Os arquivos ficam no armazenamento em nuvem do Supabase e os dados são compartilhados com a equipe autenticada.</div></aside>
   <main class="main"><div class="toolbar"><button id="emptyTrash" class="danger hidden">Esvaziar lixeira</button><input id="search" class="field" placeholder="Buscar por nome, campanha ou descrição…"><select id="statusFilter" class="field"><option value="">Todos os status</option><option>Em criação</option><option>Em revisão</option><option>Aprovada</option><option>Publicada</option><option>Arquivada</option></select><select id="sort" class="field"><option value="new">Mais recentes</option><option value="old">Mais antigas</option><option value="name">Nome A–Z</option></select></div>
   <div id="notice" class="notice hidden"></div><div id="gallery" class="grid"></div><div id="empty" class="empty hidden"><b>Nenhuma arte encontrada</b>Adicione a primeira arte ou altere os filtros.</div>
@@ -47,7 +47,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
  <form id="artForm"><input type="hidden" id="artId"><div class="formgrid">
   <div class="wide"><label>Arquivo da arte *</label><input class="field" id="file" type="file" accept="image/*,.pdf,.ai,.psd,.svg,.mp4" required></div>
   <div class="wide"><label>Nome da arte *</label><input class="field" id="title" required placeholder="Ex.: Post — Dia do Contador"></div>
-  <div><label>Categoria</label><select class="field" id="category"><option>Posts</option><option>Stories</option><option>Carrosséis</option><option>Campanhas</option><option>Eventos</option><option>Outros</option></select></div>
+  <div><label>Categoria</label><select class="field" id="category"><option>Posts</option><option>Stories</option><option>Reels</option><option>Carrosséis</option><option>Campanhas</option><option>Eventos</option><option>Outros</option></select></div>
   <div><label>Status</label><select class="field" id="status"><option>Em criação</option><option>Em revisão</option><option>Aprovada</option><option>Publicada</option><option>Arquivada</option></select></div>
   <div><label>Formato</label><select class="field" id="format"><option>1080 × 1080</option><option>1080 × 1920</option><option>1920 × 1080</option><option>A4</option><option>Outro</option></select></div>
   <div><label>Campanha / projeto</label><input class="field" id="campaign" placeholder="Ex.: Natal 2026"></div>
