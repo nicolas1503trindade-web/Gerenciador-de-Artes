@@ -37,9 +37,9 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
  </div>
  <div class="layout">
   <aside class="side"><h3>Biblioteca</h3><div class="nav" id="categoryNav">
-   <button class="active" data-cat="Todas">▦ Todas as artes</button><button data-cat="Posts">▣ Posts</button><button data-cat="Stories">▣ Stories</button><button data-cat="Carrosséis">▤ Carrosséis</button><button data-cat="Campanhas">◈ Campanhas</button><button data-cat="Eventos">✦ Eventos</button><button data-cat="Outros">＋ Outros</button>
+   <button class="active" data-cat="Todas">▦ Todas as artes</button><button data-cat="Posts">▣ Posts</button><button data-cat="Stories">▣ Stories</button><button data-cat="Carrosséis">▤ Carrosséis</button><button data-cat="Campanhas">◈ Campanhas</button><button data-cat="Eventos">✦ Eventos</button><button data-cat="Outros">＋ Outros</button><button data-trash="true">🗑️ Lixeira</button>
   </div><div class="hint">Os arquivos ficam no armazenamento em nuvem do Supabase e os dados são compartilhados com a equipe autenticada.</div></aside>
-  <main class="main"><div class="toolbar"><input id="search" class="field" placeholder="Buscar por nome, campanha ou descrição…"><select id="statusFilter" class="field"><option value="">Todos os status</option><option>Em criação</option><option>Em revisão</option><option>Aprovada</option><option>Publicada</option><option>Arquivada</option></select><select id="sort" class="field"><option value="new">Mais recentes</option><option value="old">Mais antigas</option><option value="name">Nome A–Z</option></select></div>
+  <main class="main"><div class="toolbar"><button id="emptyTrash" class="danger hidden">Esvaziar lixeira</button><input id="search" class="field" placeholder="Buscar por nome, campanha ou descrição…"><select id="statusFilter" class="field"><option value="">Todos os status</option><option>Em criação</option><option>Em revisão</option><option>Aprovada</option><option>Publicada</option><option>Arquivada</option></select><select id="sort" class="field"><option value="new">Mais recentes</option><option value="old">Mais antigas</option><option value="name">Nome A–Z</option></select></div>
   <div id="notice" class="notice hidden"></div><div id="gallery" class="grid"></div><div id="empty" class="empty hidden"><b>Nenhuma arte encontrada</b>Adicione a primeira arte ou altere os filtros.</div>
  </main></div>
 </div>
@@ -60,7 +60,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 (() => {
  const $ = id => document.getElementById(id);
  const URL = window.POSTFLOW_SUPABASE_URL, KEY = window.POSTFLOW_SUPABASE_ANON_KEY;
- let sb, arts=[], category='Todas', editing=null;
+ let sb, arts=[], category='Todas', editing=null, trashView=false;
  const bucket='artes';
  const say=(msg)=>{ $('notice').textContent=msg; $('notice').classList.remove('hidden'); };
  const clearSay=()=> $('notice').classList.add('hidden');
@@ -85,24 +85,48 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
  }
  async function signed(path){const {data,error}=await sb.storage.from(bucket).createSignedUrl(path,3600);return error?'':data.signedUrl;}
  function render(){
-  $('total').textContent=arts.length;$('creating').textContent=arts.filter(a=>a.status==='Em criação').length;$('review').textContent=arts.filter(a=>a.status==='Em revisão').length;$('approved').textContent=arts.filter(a=>a.status==='Aprovada').length;
-  let list=arts.filter(a=>(category==='Todas'||a.category===category)&&(!$('statusFilter').value||a.status===$('statusFilter').value));
+  $('total').textContent=arts.filter(a=>!a.deleted_at).length;$('creating').textContent=arts.filter(a=>!a.deleted_at&&a.status==='Em criação').length;$('review').textContent=arts.filter(a=>!a.deleted_at&&a.status==='Em revisão').length;$('approved').textContent=arts.filter(a=>!a.deleted_at&&a.status==='Aprovada').length;
+  $('emptyTrash').classList.toggle('hidden',!trashView||!arts.some(a=>a.deleted_at));
+  let list=arts.filter(a=>(trashView?!!a.deleted_at:!a.deleted_at)&&(category==='Todas'||a.category===category)&&(!$('statusFilter').value||a.status===$('statusFilter').value));
   const q=$('search').value.toLowerCase();list=list.filter(a=>(a.title+' '+a.campaign+' '+a.description).toLowerCase().includes(q));
   if($('sort').value==='old')list.reverse();if($('sort').value==='name')list.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
   $('gallery').innerHTML='';$('empty').classList.toggle('hidden',list.length>0);
   list.forEach(async a=>{
    const url=await signed(a.file_path);const isImg=/\.(png|jpe?g|gif|webp|svg)$/i.test(a.file_name||'');
    const el=document.createElement('article');el.className='art';
-   el.innerHTML=`<div class="thumb">${isImg&&url?`<img src="${url}" alt="">`:`<div class="fileicon">${(a.file_name||'').toLowerCase().endsWith('.pdf')?'📄':'🎨'}</div>`}</div><div class="artbody"><div class="arttitle" title="${esc(a.title)}">${esc(a.title)}</div><div class="meta">${esc(a.category)} · ${esc(a.format||'Formato não definido')}</div><div class="tags"><span class="tag">${esc(a.status)}</span>${a.campaign?`<span class="tag">${esc(a.campaign)}</span>`:''}</div><div class="meta">${esc(a.owner||'Sem responsável')} · ${a.art_date?new Date(a.art_date+'T12:00:00').toLocaleDateString('pt-BR'):'Sem data'}</div><div class="cardactions"><button class="secondary" data-open>Visualizar</button><button class="secondary" data-edit>Editar</button></div></div>`;
+   el.innerHTML=`<div class="thumb">${isImg&&url?`<img src="${url}" alt="">`:`<div class="fileicon">${(a.file_name||'').toLowerCase().endsWith('.pdf')?'📄':'🎨'}</div>`}</div><div class="artbody"><div class="arttitle" title="${esc(a.title)}">${esc(a.title)}</div><div class="meta">${esc(a.category)} · ${esc(a.format||'Formato não definido')}</div><div class="tags"><span class="tag">${esc(a.status)}</span>${a.campaign?`<span class="tag">${esc(a.campaign)}</span>`:''}</div><div class="meta">${esc(a.owner||'Sem responsável')} · ${a.art_date?new Date(a.art_date+'T12:00:00').toLocaleDateString('pt-BR'):'Sem data'}</div><div class="cardactions">${trashView?'<button class="secondary" data-restore>Restaurar</button><button class="danger" data-delete>Excluir definitivamente</button>':'<button class="secondary" data-open>Visualizar</button><button class="secondary" data-edit>Editar</button><button class="danger" data-trash>Excluir</button>'}</div></div>`;
    el.querySelector('[data-open]').onclick=()=>url?window.open(url,'_blank','noopener') : say('Não foi possível abrir o arquivo.');
-   el.querySelector('[data-edit]').onclick=()=>openEdit(a);$('gallery').appendChild(el);
+   el.querySelector('[data-edit]').onclick=()=>openEdit(a);if(!trashView){el.querySelector('[data-open]').onclick=()=>url?window.open(url,'_blank','noopener'):say('Não foi possível abrir o arquivo.');el.querySelector('[data-edit]').onclick=()=>openEdit(a);el.querySelector('[data-trash]').onclick=()=>moveToTrash(a);}else{el.querySelector('[data-restore]').onclick=()=>restoreArt(a);el.querySelector('[data-delete]').onclick=()=>deleteForever(a);}$('gallery').appendChild(el);
   });
  }
+ async function moveToTrash(a){
+  if(!confirm('Mover "'+a.title+'" para a lixeira?'))return;
+  const {error}=await sb.from('art_assets').update({deleted_at:new Date().toISOString()}).eq('id',a.id);
+  if(error){alert('Não foi possível mover para a lixeira: '+error.message);return;}await load();
+ }
+ async function restoreArt(a){
+  const {error}=await sb.from('art_assets').update({deleted_at:null}).eq('id',a.id);
+  if(error){alert('Não foi possível restaurar: '+error.message);return;}await load();
+ }
+ async function deleteForever(a){
+  if(!confirm('Excluir definitivamente "'+a.title+'" e o arquivo armazenado? Esta ação não pode ser desfeita.'))return;
+  if(a.file_path){const {error}=await sb.storage.from(bucket).remove([a.file_path]);if(error){alert('Não consegui remover o arquivo: '+error.message);return;}}
+  const {error}=await sb.from('art_assets').delete().eq('id',a.id);
+  if(error){alert('Arquivo removido, mas não consegui excluir o registro: '+error.message);return;}await load();
+ }
+ $('emptyTrash').onclick=async()=>{
+  const deleted=arts.filter(a=>a.deleted_at);if(!deleted.length)return;
+  if(!confirm('Esvaziar a lixeira? '+deleted.length+' arte(s) e seus arquivos serão excluídos definitivamente.'))return;
+  const paths=deleted.map(a=>a.file_path).filter(Boolean);
+  if(paths.length){const {error}=await sb.storage.from(bucket).remove(paths);if(error){alert('Não consegui remover os arquivos: '+error.message);return;}}
+  const ids=deleted.map(a=>a.id);const {error}=await sb.from('art_assets').delete().in('id',ids);
+  if(error){alert('Arquivos removidos, mas houve erro ao excluir os registros: '+error.message);return;}await load();
+ };
  function openNew(){editing=null;$('artForm').reset();$('artId').value='';$('file').required=true;$('modalTitle').textContent='Adicionar arte';$('saveBtn').textContent='Salvar arte';$('modal').classList.add('show');}
  function openEdit(a){editing=a;$('artForm').reset();$('artId').value=a.id;$('title').value=a.title;$('category').value=a.category;$('status').value=a.status;$('format').value=a.format||'1080 × 1080';$('campaign').value=a.campaign||'';$('owner').value=a.owner||'';$('artDate').value=a.art_date||'';$('description').value=a.description||'';$('file').required=false;$('modalTitle').textContent='Editar arte';$('saveBtn').textContent='Salvar alterações';$('modal').classList.add('show');}
  function close(){ $('modal').classList.remove('show');}
  $('newBtn').onclick=openNew;$('closeModal').onclick=close;$('cancel').onclick=close;
- $('categoryNav').onclick=e=>{const b=e.target.closest('button[data-cat]');if(!b)return;category=b.dataset.cat;document.querySelectorAll('#categoryNav button').forEach(x=>x.classList.toggle('active',x===b));render();};
+ $('categoryNav').onclick=e=>{const t=e.target.closest('button[data-trash]');if(t){trashView=true;category='Todas';document.querySelectorAll('#categoryNav button').forEach(x=>x.classList.toggle('active',x===t));render();return;}const b=e.target.closest('button[data-cat]');if(!b)return;trashView=false;category=b.dataset.cat;document.querySelectorAll('#categoryNav button').forEach(x=>x.classList.toggle('active',x===b));render();};
  ['search','statusFilter','sort'].forEach(id=>$(id).addEventListener('input',render));
  $('artForm').onsubmit=async e=>{
   e.preventDefault();$('saveBtn').disabled=true;$('saveBtn').textContent='Salvando…';
